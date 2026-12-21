@@ -45,7 +45,7 @@ jobs:
       # runs. Keep these literals in step with requirements-dev.txt and the
       # manifest by hand; computing them would follow whatever pip chose.
       - name: Verify runtime versions
-        run: python -c "from importlib.metadata import version; print(version('homeassistant'), version('mopeka-iot-ble')); assert version('homeassistant') == '2026.12.0'; assert version('pytest-homeassistant') == '2026.12.0'; assert version('mopeka-iot-ble') == '1.0.0'"
+        run: python -c "from importlib.metadata import version; print(version('homeassistant'), version('mopeka-iot-ble')); assert version('homeassistant') == '2026.12.2'; assert version('pytest-homeassistant') == '2026.12.2'; assert version('mopeka-iot-ble') == '1.0.0'"
 
       # hassfest rejects an exact pin of a package core ships, so the manifest
       # carries a floor equal to core's pin. See README "mopeka-iot-ble version".
