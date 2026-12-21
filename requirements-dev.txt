@@ -10,5 +10,5 @@ pytest-homeassistant[bluetooth]==2026.12.0
 # manifest declares this version as its floor (>=), so CI tests exactly the
 # library core's own mopeka integration installs on that release.
 mopeka-iot-ble==1.0.0
-ruff==0.17.6
+ruff==0.17.8
 mypy==2.5.0
