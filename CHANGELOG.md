@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026.12.20.1] - 2026-12-20
+
+### 🚨 Action Required
+
+- **Home Assistant 2026.11 or earlier:** upgrade to 2026.12.0 or newer to install this release; users already on 2026.12.0 or newer are unaffected.
+
+### 🛠️Changed
+
+- Required `mopeka-iot-ble>=1.0.0`, a floor at the version core 2026.12.0 pins; hassfest rejects an exact pin of a package core ships.
+- Removed the Pro-200B compatibility shim; `mopeka-iot-ble` 1.0.0 supports device type `0x12` natively.
+- Raised the minimum Home Assistant version to 2026.12.0.
+- Switched to calendar versions (`YYYY.MM.DD.N`).
+- Added `categories` and `connectivity` to the manifest, matching core.
+- Bumped integration version to `2026.12.20.1`.
+
+### ✅ Tests
+
+- Moved to the `pytest-homeassistant` 2026.12.0 harness with exact dev pins.
+- Turned the Pro-200B shim test into a regression test against `mopeka-iot-ble` 1.0.0.
+
+### ⚙️ CI
+
+- CI asserts the installed core, harness, and library versions, and that the manifest floor equals core's pin.
+- Added Dependabot, ignoring `mopeka-iot-ble`.
+
+### 📚 Docs
+
+- README explains the calendar versions and the `mopeka-iot-ble` requirement.
+- Ideas adapted from [trooperthorn/ha_int_mopeka](https://github.com/trooperthorn/ha_int_mopeka).
+
 ## [0.4.4] - 2026-11-15
 
 ### 🚨 Action Required
