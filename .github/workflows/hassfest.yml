@@ -13,7 +13,7 @@ jobs:
   validate:
     runs-on: "ubuntu-latest"
     steps:
-        - uses: "actions/checkout@v4"
+        - uses: "actions/checkout@v7"
         # home-assistant/actions has no maintained version tags (only a stale
         # "1.0.0" from years ago); hassfest must track the latest schema, so
         # pin to a commit SHA instead of the mutable @master branch. Bump
