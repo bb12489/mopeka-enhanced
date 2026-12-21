@@ -88,6 +88,18 @@ After restart, add or reconfigure your Mopeka devices from **Settings → Device
 
 Mopeka Enhanced doesn't configure existing devices with a tank size automatically. Reconfigure a device with a preset or a custom height to enable the fill percentage sensor; enter a custom capacity greater than zero to enable remaining volume for a custom tank.
 
+## Uninstalling (switching back to core Mopeka)
+
+Mopeka Enhanced uses core's `mopeka` domain, so removing it hands your existing devices back to Home Assistant's built-in Mopeka integration. You don't need to delete or re-add any devices. Take a backup first.
+
+1. **Remove the integration package, not the devices.** Uninstall Mopeka Enhanced in Marketplace or HACS (this deletes `custom_components/mopeka`). Leave the Mopeka entries in **Settings → Devices & services** alone. Deleting them removes the devices from core too.
+2. **Restart Home Assistant.** Core Mopeka loads the same config entries. Settings only Mopeka Enhanced uses, such as tank preset, custom height, capacity, top-mount, and sensor mount height, stay stored in each entry, and core ignores them.
+3. **Clean up the sensors only Mopeka Enhanced provided.** Raw readings from `mopeka-iot-ble` (tank level, temperature, battery, signal strength, reading quality, and so on) use the same entity keys as core, so they should keep their entity IDs and history. Tank fill, tank volume remaining, and the medium and tank preset diagnostics have no core equivalent. They become unavailable and can be removed from **Settings → Entities**. Automations or dashboards that use them need another source, such as a template sensor.
+
+To come back, reinstall Mopeka Enhanced and restart. The settings left in each entry are picked up again.
+
+This path depends on Mopeka Enhanced keeping its config entries readable by core (see "Config entry compatibility" in `agent.md`). It has not been tested on a live install.
+
 ## Versions
 
 ### Integration version
