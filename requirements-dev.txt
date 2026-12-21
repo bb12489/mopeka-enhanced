@@ -1,12 +1,14 @@
-pytest>=9.0.0,<10.0.0
-ruff>=0.11.0,<1.0.0
-mypy>=1.13.0,<2.0.0
-homeassistant
-mopeka-iot-ble==0.8.0
-pytest-homeassistant-custom-component
-# homeassistant.components.bluetooth transitively imports homeassistant.components.usb,
-# which pulls in these optional runtime deps that the homeassistant PyPI package does
-# not declare as hard install requirements.
-aiousbwatcher
-serialx
-aioesphomeapi
+# Test, lint, and type-check gate. Every line is an exact pin so CI is
+# reproducible; Dependabot moves them (see .github/dependabot.yml).
+#
+# pytest-homeassistant is released from core with core's version number and
+# pins homeassistant to that same version, so this line selects the core
+# under test. The bluetooth extra brings habluetooth, bluetooth-adapters,
+# serialx, and aiousbwatcher, which homeassistant.components.bluetooth imports.
+pytest-homeassistant[bluetooth]==2026.12.0
+# Core's own mopeka manifest pin for the same release. The integration
+# manifest declares this version as its floor (>=), so CI tests exactly the
+# library core's own mopeka integration installs on that release.
+mopeka-iot-ble==1.0.0
+ruff==0.17.6
+mypy==2.4.1

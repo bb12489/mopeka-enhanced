@@ -39,12 +39,24 @@ jobs:
       - name: Install quality tools
         run: python -m pip install --upgrade pip -r requirements-dev.txt
 
-      # -p no:homeassistant disables pytest-homeassistant-custom-component's
-      # autouse fixtures, which assume a real `homeassistant` package is
-      # importable — tests/ instead loads the integration against hand-rolled
-      # stub modules and would otherwise fail once those fixtures run.
+      # pytest-homeassistant pins the core it was released with, and
+      # requirements-dev.txt pins mopeka-iot-ble to the version that core pins
+      # for its own mopeka integration, so CI tests the pair a real install
+      # runs. Keep these literals in step with requirements-dev.txt and the
+      # manifest by hand; computing them would follow whatever pip chose.
+      - name: Verify runtime versions
+        run: python -c "from importlib.metadata import version; print(version('homeassistant'), version('mopeka-iot-ble')); assert version('homeassistant') == '2026.12.0'; assert version('pytest-homeassistant') == '2026.12.0'; assert version('mopeka-iot-ble') == '1.0.0'"
+
+      # hassfest rejects an exact pin of a package core ships, so the manifest
+      # carries a floor equal to core's pin. See README "mopeka-iot-ble version".
+      - name: Verify the manifest floor equals core's pin
+        run: python -c "import json; reqs = json.load(open('custom_components/mopeka/manifest.json'))['requirements']; assert reqs == ['mopeka-iot-ble>=1.0.0'], reqs"
+
+      # -p no:pytest_homeassistant disables the harness plugin's autouse
+      # fixtures, which assume a real `homeassistant` package is importable;
+      # tests/ instead loads the integration against hand-rolled stub modules.
       - name: Run unit tests
-        run: python -m pytest -p no:homeassistant -q tests
+        run: python -m pytest -p no:pytest_homeassistant -q tests
 
       - name: Run end-to-end tests
         run: python -m pytest -q tests_integration

@@ -2,7 +2,7 @@
 
 > **Development Status:** This integration is under active, heavy development. Code changes and updates are frequent. Please review the latest release notes to check for important changes or migration guidance.
 
-[![Marketplace / HACS](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Custom-orange.svg?style=for-the-badge)](https://www.home-assistant.io/integrations/marketplace/) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10.0%2B-41BDF5.svg?style=for-the-badge)](https://www.home-assistant.io/) [![Active Installations](https://raw.githubusercontent.com/golles/ha-active-installation-badges/main/badges/mopeka.svg)](https://github.com/golles/ha-active-installation-badges) [![Quality Scale](https://img.shields.io/badge/Quality%20Scale-Custom-795548.svg?style=for-the-badge)](https://www.home-assistant.io/docs/quality_scale/) [![HACS Validate](https://img.shields.io/github/actions/workflow/status/bb12489/mopeka-enhanced/validate.yml?branch=main&style=for-the-badge&label=HACS+Validate)](https://github.com/bb12489/mopeka-enhanced/actions/workflows/validate.yml) [![Hassfest](https://img.shields.io/github/actions/workflow/status/bb12489/mopeka-enhanced/hassfest.yml?branch=main&style=for-the-badge&label=Hassfest)](https://github.com/bb12489/mopeka-enhanced/actions/workflows/hassfest.yml) [![GitHub Release](https://img.shields.io/github/v/release/bb12489/mopeka-enhanced.svg?style=for-the-badge)](https://github.com/bb12489/mopeka-enhanced/releases) [![License](https://img.shields.io/github/license/bb12489/mopeka-enhanced?style=for-the-badge)](LICENSE) [![Donate](https://img.shields.io/badge/Donate-PayPal-blue.svg?style=for-the-badge)](https://www.paypal.com/paypalme/BryantBeers)
+[![Marketplace / HACS](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Custom-orange.svg?style=for-the-badge)](https://www.home-assistant.io/integrations/marketplace/) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.12.0%2B-41BDF5.svg?style=for-the-badge)](https://www.home-assistant.io/) [![Active Installations](https://raw.githubusercontent.com/golles/ha-active-installation-badges/main/badges/mopeka.svg)](https://github.com/golles/ha-active-installation-badges) [![Quality Scale](https://img.shields.io/badge/Quality%20Scale-Custom-795548.svg?style=for-the-badge)](https://www.home-assistant.io/docs/quality_scale/) [![HACS Validate](https://img.shields.io/github/actions/workflow/status/bb12489/mopeka-enhanced/validate.yml?branch=main&style=for-the-badge&label=HACS+Validate)](https://github.com/bb12489/mopeka-enhanced/actions/workflows/validate.yml) [![Hassfest](https://img.shields.io/github/actions/workflow/status/bb12489/mopeka-enhanced/hassfest.yml?branch=main&style=for-the-badge&label=Hassfest)](https://github.com/bb12489/mopeka-enhanced/actions/workflows/hassfest.yml) [![GitHub Release](https://img.shields.io/github/v/release/bb12489/mopeka-enhanced.svg?style=for-the-badge)](https://github.com/bb12489/mopeka-enhanced/releases) [![License](https://img.shields.io/github/license/bb12489/mopeka-enhanced?style=for-the-badge)](LICENSE) [![Donate](https://img.shields.io/badge/Donate-PayPal-blue.svg?style=for-the-badge)](https://www.paypal.com/paypalme/BryantBeers)
 
 ## Intro
 
@@ -72,15 +72,15 @@ For a custom tank, both heights can be set during initial setup, reconfigure, or
 
 [![Open this repository in the Marketplace or HACS on your Home Assistant instance.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bb12489&repository=mopeka-enhanced&category=integration)
 
-Home Assistant 2026.10.0 or newer is required. Click the badge to open this repository in Marketplace on Home Assistant 2026.11 or newer, or in HACS on Home Assistant 2026.10. The existing HACS link supports both.
+Home Assistant 2026.12.0 or newer is required. Click the badge to open this repository in Marketplace or HACS.
 
-To add it manually on **Home Assistant 2026.11 or newer**:
+To add it manually through Marketplace:
 
 1. Go to **Settings → Marketplace** and select **Add from link** in the upper-right corner.
 2. Enter `https://github.com/bb12489/mopeka-enhanced` as the GitHub link and select **Add**. Marketplace may ask you to connect a GitHub account for a custom repository.
 3. Open the repository in Marketplace and select **Install**.
 
-On **Home Assistant 2026.10**, use HACS: open **HACS → Integrations → three-dot menu → Custom repositories**, add the same GitHub URL as an `Integration`, then search for `Mopeka Enhanced` and install it.
+To use HACS instead, open **HACS → Integrations → three-dot menu → Custom repositories**, add the same GitHub URL as an `Integration`, then search for `Mopeka Enhanced` and install it.
 
 Restart Home Assistant after installing this integration because it replaces Home Assistant's built-in `mopeka` integration.
 
@@ -88,13 +88,40 @@ After restart, add or reconfigure your Mopeka devices from **Settings → Device
 
 Mopeka Enhanced doesn't configure existing devices with a tank size automatically. Reconfigure a device with a preset or a custom height to enable the fill percentage sensor; enter a custom capacity greater than zero to enable remaining volume for a custom tank.
 
+## Versions
+
+### Integration version
+
+Releases use calendar versions, `YYYY.MM.DD.N`: the release date plus a counter for that day, starting at 1 (for example `2026.12.20.1`, then `2026.12.20.2` if a second release ships the same day). The manifest `version` equals the release tag without its `v` prefix, so the tag for `2026.12.20.1` is `v2026.12.20.1`. Calendar versions still sort above the old `0.4.x` releases, so HACS and Marketplace offer the update normally.
+
+### `mopeka-iot-ble` version
+
+Mopeka Enhanced registers itself as `mopeka`, so it replaces core's Mopeka integration and is the only manifest asking for `mopeka-iot-ble`. It still shares one Python environment with the rest of Home Assistant, and core 2026.12.0 pins `mopeka-iot-ble==1.0.0` for its own `mopeka` integration.
+
+The manifest declares `mopeka-iot-ble>=1.0.0`: a floor at core's pin, so the library a Home Assistant install already has satisfies it. An exact `==1.0.0` pin is not allowed: hassfest rejects an exact pin of any package core depends on ("pins a package Home Assistant depends on"), because that pin starts a version conflict the day core moves its own pin. CI pins exactly `1.0.0` in `requirements-dev.txt`, so tests run against the library a real 2026.12.0 install uses, and it checks that the manifest floor still equals that pin.
+
+`mopeka-iot-ble` 1.0.0 supports the Pro-200B (device type `0x12`) natively, so the compatibility shim that patched it into 0.8.0 was removed.
+
+When a core release moves its pin, move the manifest floor, `requirements-dev.txt`, `hacs.json`, and the version literals in `.github/workflows/validate.yml` together, after the tests pass against the new library. Dependabot ignores `mopeka-iot-ble` so it never proposes a version core has not adopted.
+
 ## Acknowledgment
 
 This custom component builds on the original Mopeka integration from Home Assistant Core. Credit to the original upstream maintainer and codeowner, `@bdraco`, for the core integration foundation.
 
 ## Development
 
-The integration code lives in `custom_components/mopeka`.
+The integration code lives in `custom_components/mopeka`. Use Python 3.14 and install the exact pins:
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m ruff check custom_components tests tests_integration
+python -m ruff format --check custom_components tests tests_integration
+python -m mypy
+python -m pytest -p no:pytest_homeassistant -q tests
+python -m pytest -q tests_integration
+```
+
+The two suites run in separate pytest processes. `tests_integration/` uses `pytest-homeassistant`, which imports `fcntl`, so on Windows run it under WSL or Linux.
 
 ### Code quality
 
@@ -107,7 +134,7 @@ This integration follows current Home Assistant development guidelines:
 - Static type checking with `mypy` against the real `homeassistant` package, run in CI alongside `ruff`
 - Two complementary test suites, both run in CI:
   - `tests/` — fast unit tests covering flow logic, tank math, and edge cases against lightweight stub modules
-  - `tests_integration/` — end-to-end tests against a real Home Assistant test harness (`pytest-homeassistant-custom-component`), covering config entry setup, unload, and reload
+  - `tests_integration/` — end-to-end tests against a real Home Assistant test harness (`pytest-homeassistant`), covering config entry setup, unload, and reload
 
 ## License
 

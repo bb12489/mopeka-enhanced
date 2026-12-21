@@ -2,7 +2,7 @@
 
 ## Project
 
-Mopeka Enhanced is a Home Assistant custom integration installed through Marketplace (or HACS on Home Assistant 2026.10). It uses `mopeka_iot_ble` to receive passive Bluetooth readings and adds guided tank configuration, fill percentage, volume, and diagnostic sensors. The integration domain remains `mopeka`, so changes must preserve existing config entries and entity identities where possible. Read `README.md` for user-facing behavior before changing it.
+Mopeka Enhanced is a Home Assistant custom integration installed through Marketplace or HACS. It uses `mopeka_iot_ble` to receive passive Bluetooth readings and adds guided tank configuration, fill percentage, volume, and diagnostic sensors. The integration domain remains `mopeka`, so changes must preserve existing config entries and entity identities where possible. Read `README.md` for user-facing behavior before changing it.
 
 ## Code map
 
@@ -10,8 +10,12 @@ Mopeka Enhanced is a Home Assistant custom integration installed through Marketp
 - `custom_components/mopeka/config_flow.py`: Bluetooth/manual discovery, setup, reconfigure, and options flows. Options changes update config entry **data** and reload the entry.
 - `custom_components/mopeka/const.py`: config keys, tank presets, measurement ranges, capacities, and legacy preset aliases.
 - `custom_components/mopeka/sensor.py`: BLE update conversion, tank fill math, units, empty-tank quality latch, and derived sensors.
-- `custom_components/mopeka/_mopeka_iot_ble_compat.py`: compatibility handling for the upstream BLE library.
 - `custom_components/mopeka/strings.json` and `translations/en.json`: matching English UI labels; `translations/de.json` contains German translations.
+
+Two invariants:
+
+- The `mopeka-iot-ble` requirement in `manifest.json` is a floor (`>=`) equal to the pin in core's own `homeassistant/components/mopeka/manifest.json` for the Home Assistant release named in `hacs.json`, and `requirements-dev.txt` pins exactly that version. hassfest rejects an exact pin of a package core ships. Move the floor, `requirements-dev.txt`, `hacs.json`, and the literals in `.github/workflows/validate.yml` together, and only when core moves its pin.
+- The version is calendar based, `YYYY.MM.DD.N`, and the release tag is `v` plus that version.
 
 ## Change guidance
 
@@ -24,10 +28,10 @@ Mopeka Enhanced is a Home Assistant custom integration installed through Marketp
 
 ## Validation
 
-Use Python 3.14 and install `requirements-dev.txt`. The test suites must run in separate pytest processes: `tests/` uses Home Assistant stubs that alter `sys.modules`, while `tests_integration/` uses the real Home Assistant test harness.
+Use Python 3.14 and install `requirements-dev.txt`. The test suites must run in separate pytest processes: `tests/` uses Home Assistant stubs that alter `sys.modules`, while `tests_integration/` uses the real Home Assistant test harness (`pytest-homeassistant`). On Windows, run `tests_integration/` under WSL or Linux.
 
 ```sh
-python -m pytest -p no:homeassistant -q tests
+python -m pytest -p no:pytest_homeassistant -q tests
 python -m pytest -q tests_integration
 python -m ruff check custom_components tests tests_integration
 python -m ruff format --check custom_components tests tests_integration

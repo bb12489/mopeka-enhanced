@@ -1,24 +1,21 @@
-"""Regression test for the Pro-200B compat shim against the real mopeka-iot-ble.
+"""Regression test: the pinned mopeka-iot-ble decodes the Pro-200B natively.
 
-The pinned mopeka-iot-ble release (0.8.0) doesn't know about device type
-0x12 (Mopeka Pro-200B), even though our manifest.json already discovers it.
-custom_components/mopeka/_mopeka_iot_ble_compat.py patches the library's
-device table in place to cover the gap until upstream ships a release with
-https://github.com/Bluetooth-Devices/mopeka-iot-ble/pull/71 included.
+The manifest discovers device type 0x12 (Mopeka Pro-200B) through the
+manufacturer_data_start [18] matcher. Releases up to 0.4.4 carried a shim
+that patched 0x12 into the library's device table, because the 0.8.0
+development pin predated
+https://github.com/Bluetooth-Devices/mopeka-iot-ble/pull/71. mopeka-iot-ble
+1.0.0 ships that table entry, so the shim, which mutated the library module
+at import, was deleted. If a future pin drops 0x12, these tests fail
+before discovery silently aborts with "not_supported".
 
-This advertisement fixture is upstream's own PR #71 test vector, so a
-correct parse here should track what a real future release would produce.
+The advertisement fixture is the library's own PR #71 test vector.
 """
 
 from __future__ import annotations
 
 from home_assistant_bluetooth import BluetoothServiceInfo
 from mopeka_iot_ble import MopekaIOTBluetoothDeviceData
-
-# Importing config_flow (transitively imports __init__, which imports the
-# compat shim) is what real bluetooth discovery does before it ever calls
-# MopekaIOTBluetoothDeviceData.supported() on a Pro-200B advertisement.
-from custom_components.mopeka import config_flow  # noqa: F401
 
 PRO_200B_SERVICE_INFO = BluetoothServiceInfo(
     name="",
@@ -32,7 +29,7 @@ PRO_200B_SERVICE_INFO = BluetoothServiceInfo(
 
 
 def test_pro_200b_is_supported() -> None:
-    """Without the compat patch this returns False and discovery aborts."""
+    """If the pinned library lacks 0x12, this is False and discovery aborts."""
     parser = MopekaIOTBluetoothDeviceData()
     assert parser.supported(PRO_200B_SERVICE_INFO) is True
 

@@ -5,6 +5,9 @@ description: Cut a new release for the mopeka-enhanced Home Assistant integratio
 
 # Release Notes for mopeka-enhanced
 
+Versions are calendar based: `X.Y.Z` below means `YYYY.MM.DD.N` (release date plus
+a same-day counter starting at 1, e.g. `2026.12.20.1`), and the tag is `vYYYY.MM.DD.N`.
+
 This repo auto-generates GitHub Releases from `CHANGELOG.md` when a `vX.Y.Z` tag is
 pushed (see `.github/workflows/release.yml` / `create-tag.yml`). The release body is
 extracted verbatim from the `## [X.Y.Z]` section of `CHANGELOG.md` via an `awk` block
@@ -61,7 +64,7 @@ IS the release note** — write it exactly as you want it to appear on GitHub.
 6. Run the test/lint suite to confirm nothing broke:
    ```
    python -m ruff check custom_components tests
-   python -m pytest -q -p no:homeassistant tests
+   python -m pytest -q -p no:pytest_homeassistant tests
    ```
 7. Commit: `git commit -m "Release vX.Y.Z"` (stage only `CHANGELOG.md` and
    `manifest.json` unless other release-relevant files changed).
