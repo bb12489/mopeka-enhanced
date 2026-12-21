@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### 📚 Docs
+
+- README explains how to uninstall and hand devices back to core Mopeka.
+- `agent.md` requires config entries to stay loadable by core (entry `VERSION` never above core's).
+
 ## [2026.12.20.1] - 2026-12-20
 
 ### 🚨 Action Required

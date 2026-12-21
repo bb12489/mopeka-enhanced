@@ -12,10 +12,11 @@ Mopeka Enhanced is a Home Assistant custom integration installed through Marketp
 - `custom_components/mopeka/sensor.py`: BLE update conversion, tank fill math, units, empty-tank quality latch, and derived sensors.
 - `custom_components/mopeka/strings.json` and `translations/en.json`: matching English UI labels; `translations/de.json` contains German translations.
 
-Two invariants:
+Three invariants:
 
 - The `mopeka-iot-ble` requirement in `manifest.json` is a floor (`>=`) equal to the pin in core's own `homeassistant/components/mopeka/manifest.json` for the Home Assistant release named in `hacs.json`, and `requirements-dev.txt` pins exactly that version. hassfest rejects an exact pin of a package core ships. Move the floor, `requirements-dev.txt`, `hacs.json`, and the literals in `.github/workflows/validate.yml` together, and only when core moves its pin.
 - The version is calendar based, `YYYY.MM.DD.N`, and the release tag is `v` plus that version.
+- Config entry compatibility: `MopekaConfigFlow.VERSION` (and `MINOR_VERSION`, if one is added) must never be higher than core's own `homeassistant/components/mopeka/config_flow.py` for the Home Assistant release named in `hacs.json`. Both are currently `VERSION = 1`. Core refuses to load an entry whose version is newer than its own, so raising it would break uninstalling and switching back to core (README "Uninstalling"). Store new settings as extra optional keys in entry data with defaults for older entries, instead of migrating the entry. Never rename or change the meaning of keys core reads (`medium_type`), and keep the entry `unique_id` equal to the Bluetooth address. If core raises its version, match it and its migration in the same change.
 
 ## Change guidance
 
