@@ -11,6 +11,9 @@ DOMAIN = "mopeka"
 
 CONF_CUSTOM_TANK_HEIGHT: Final = "custom_tank_height"
 CONF_MEDIUM_TYPE: Final = "medium_type"
+# Propane share of the LPG blend in percent (the rest is butane). None/absent means
+# "use the regional default for the selected preset" (see default_propane_mix).
+CONF_PROPANE_MIX: Final = "propane_mix"
 CONF_TANK_CAPACITY: Final = "tank_capacity"
 CONF_TANK_CAPACITY_UNIT: Final = "tank_capacity_unit"
 CONF_TANK_SIZE: Final = "tank_size"
@@ -60,9 +63,8 @@ class TankSize(StrEnum):
     KG_18 = "18kg_v"
     KG_48 = "48kg_v"
     # South Africa (za).  SA LPG is a 60% propane / 40% butane blend (propane_ratio=0.6
-    # in the official Mopeka app).  The mopeka_iot_ble library has no butane medium type,
-    # so these presets use MediumType.PROPANE acoustic coefficients — readings will be
-    # slightly approximate but functionally useful.
+    # in the official Mopeka app).  The mopeka_iot_ble library assumes pure propane, so
+    # sensor.py corrects its level for the blend (see default_propane_mix).
     ZA_KG_3 = "3kg_za_v"
     ZA_KG_4_5 = "4_5kg_za_v"
     ZA_KG_5 = "5kg_za_v"
@@ -75,12 +77,13 @@ class TankSize(StrEnum):
     # New Zealand (nz).  Shares tank geometry with the Mopeka app's combined
     # Australia/NZ region, but NZ LPG is a 60% propane / 40% butane blend
     # (propane_ratio=0.6 in the official app, same as South Africa) rather than
-    # straight propane (ratio=1.0, used for Australia itself). The mopeka_iot_ble
-    # library has no butane medium type, so these presets use MediumType.PROPANE
-    # acoustic coefficients — readings will be slightly approximate but functionally
-    # useful.
+    # straight propane (ratio=1.0, used for Australia itself). sensor.py corrects
+    # the level for the blend (see default_propane_mix).  The 3.7 kg and 8.5 kg sizes
+    # come from Tank Check 2.9.29, which lists them in place of 4.5 kg and 9 kg.
+    NZ_KG_3_7 = "3_7kg_nz_v"
     NZ_KG_4_5 = "4_5kg_nz_v"
     NZ_KG_6 = "6kg_nz_v"
+    NZ_KG_8_5 = "8_5kg_nz_v"
     NZ_KG_9 = "9kg_nz_v"
     NZ_KG_11 = "11kg_nz_v"
     NZ_KG_14 = "14kg_nz_v"
@@ -295,8 +298,10 @@ PROPANE_TANK_SIZES: Final[list[TankSize]] = [
     TankSize.ZA_KG_14,
     TankSize.ZA_KG_19,
     TankSize.ZA_KG_48,
+    TankSize.NZ_KG_3_7,
     TankSize.NZ_KG_4_5,
     TankSize.NZ_KG_6,
+    TankSize.NZ_KG_8_5,
     TankSize.NZ_KG_9,
     TankSize.NZ_KG_11,
     TankSize.NZ_KG_14,
@@ -470,6 +475,27 @@ def normalize_tank_size(tank_size: str | None) -> str | None:
     return LEGACY_TANK_SIZE_ALIASES.get(tank_size, tank_size)
 
 
+DEFAULT_PROPANE_MIX: Final = 100
+
+# Regional LPG blends (percent propane), keyed by TankSize member-name prefix.
+# Same ratios the Mopeka app applies to these regions (nz/za 0.6, il 0.8).
+_REGIONAL_PROPANE_MIX: Final[dict[str, int]] = {"ZA_": 60, "NZ_": 60, "IL_": 80}
+
+PRESET_PROPANE_MIX: Final[dict[str, int]] = {
+    size.value: mix
+    for size in TankSize
+    for prefix, mix in _REGIONAL_PROPANE_MIX.items()
+    if size.name.startswith(prefix)
+}
+
+
+def default_propane_mix(tank_size: str | None) -> int:
+    """Return the propane percentage assumed for a preset when none is configured."""
+    return PRESET_PROPANE_MIX.get(
+        normalize_tank_size(tank_size) or "", DEFAULT_PROPANE_MIX
+    )
+
+
 # Minimum readable fluid height in mm.  Accounts for the physical curvature at the
 # bottom of the tank and the ultrasonic sensor's dead zone.
 TANK_EMPTY_MM: Final = 38.1
@@ -541,8 +567,6 @@ TANK_SIZE_RANGES: Final[dict[str, tuple[float, float]]] = {
     TankSize.KG_18: (TANK_EMPTY_MM, 589.3),
     TankSize.KG_48: (TANK_EMPTY_MM, 1000.0),
     # South Africa (za) — heights sourced from tank_types.js za region (metres × 1000).
-    # SA LPG is a 60/40 propane/butane blend; propane acoustic coefficients are used
-    # since MediumType.BUTANE is not available in the library.
     TankSize.ZA_KG_3: (TANK_EMPTY_MM, 194.0),
     TankSize.ZA_KG_4_5: (TANK_EMPTY_MM, 220.0),
     TankSize.ZA_KG_5: (TANK_EMPTY_MM, 240.0),
@@ -554,8 +578,11 @@ TANK_SIZE_RANGES: Final[dict[str, tuple[float, float]]] = {
     TankSize.ZA_KG_48: (TANK_EMPTY_MM, 870.0),
     # New Zealand (nz) — heights sourced from tank_types.js au region (Australia/NZ
     # share tank geometry; metres × 1000, with the file's 0.8 scaling factor applied).
+    # 3.7 kg and 8.5 kg are from the Tank Check 2.9.29 tank list.
+    TankSize.NZ_KG_3_7: (TANK_EMPTY_MM, 174.0),
     TankSize.NZ_KG_4_5: (TANK_EMPTY_MM, 304.0),
     TankSize.NZ_KG_6: (TANK_EMPTY_MM, 336.0),
+    TankSize.NZ_KG_8_5: (TANK_EMPTY_MM, 265.0),
     TankSize.NZ_KG_9: (TANK_EMPTY_MM, 372.0),
     TankSize.NZ_KG_11: (TANK_EMPTY_MM, 366.0),
     TankSize.NZ_KG_14: (TANK_EMPTY_MM, 467.0),
@@ -854,8 +881,10 @@ TANK_SIZE_CAPACITIES: Final[dict[str, float]] = {
     TankSize.ZA_KG_48: 24.9,
     # New Zealand (nz) — capacities converted from kg using propane liquid density
     # (1.921 kg/gal) for consistency with other kg-rated presets.
+    TankSize.NZ_KG_3_7: 1.9,
     TankSize.NZ_KG_4_5: 2.3,
     TankSize.NZ_KG_6: 3.1,
+    TankSize.NZ_KG_8_5: 4.4,
     TankSize.NZ_KG_9: 4.7,
     TankSize.NZ_KG_11: 5.7,
     TankSize.NZ_KG_14: 7.3,
@@ -1009,8 +1038,10 @@ TANK_SIZE_RATED_KG: Final[dict[str, float]] = {
     TankSize.ZA_KG_14: 14.0,
     TankSize.ZA_KG_19: 19.0,
     TankSize.ZA_KG_48: 48.0,
+    TankSize.NZ_KG_3_7: 3.7,
     TankSize.NZ_KG_4_5: 4.5,
     TankSize.NZ_KG_6: 6.0,
+    TankSize.NZ_KG_8_5: 8.5,
     TankSize.NZ_KG_9: 9.0,
     TankSize.NZ_KG_11: 11.0,
     TankSize.NZ_KG_14: 14.0,

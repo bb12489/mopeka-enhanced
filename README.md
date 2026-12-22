@@ -57,6 +57,12 @@ For a horizontal cylinder, the same change in liquid height represents different
 
 The calculation uses the preset tank's diameter and a fixed empty-reading offset, then applies its rated capacity to report the amount remaining. It models a cylindrical cross-section; it does not separately model rounded endcaps. Custom tanks currently use a **linear** height-to-fill calculation, even when the entered height is a horizontal tank's diameter. See `custom_components/mopeka/sensor.py` for the implementation.
 
+## Propane Mix
+
+Sound travels faster through butane than propane, so a propane/butane blend reads low if it is treated as pure propane. The **Propane mix** field on the propane tank step sets the percentage of propane in your LPG, and the level is corrected for it at the measured temperature.
+
+Leave it empty to use the regional default for the selected preset: 60% for South Africa and New Zealand, 80% for Israel, and 100% for everything else, including custom tanks. If your supplier states a different blend, enter it. Clear the field to return to the default.
+
 ## Top-Mount Sensors (TD40/TD200/Pro-200B)
 
 Top-mount sensors measure the **air gap** from the sensor down to the liquid surface, rather than liquid height from the tank bottom. TD40, TD200, and Pro-200B devices are detected automatically and stay locked to AIR. For other sensors mounted at the top, enable the manual top-mount option during setup, reconfigure, or the options flow. You can turn that manual option off later through reconfigure or options.

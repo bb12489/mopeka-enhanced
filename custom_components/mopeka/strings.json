@@ -80,17 +80,23 @@
       },
       "reconfigure_tank_config": {
         "data": {
-          "tank_size": "[%key:component::mopeka::config::step::tank_config::data::tank_size%]"
+          "tank_size": "[%key:component::mopeka::config::step::tank_config::data::tank_size%]",
+          "propane_mix": "[%key:component::mopeka::config::step::tank_config::data::propane_mix%]"
         },
         "data_description": {
-          "tank_size": "[%key:component::mopeka::config::step::tank_config::data_description::tank_size%]"
+          "tank_size": "[%key:component::mopeka::config::step::tank_config::data_description::tank_size%]",
+          "propane_mix": "[%key:component::mopeka::config::step::tank_config::data_description::propane_mix%]"
         },
         "title": "[%key:component::mopeka::config::step::tank_config::title%]"
       },
       "tank_config": {
-        "data": { "tank_size": "Tank size" },
+        "data": {
+          "tank_size": "Tank size",
+          "propane_mix": "Propane mix"
+        },
         "data_description": {
-          "tank_size": "Select a preset tank size. Choose 'Custom' to enter the tank height manually."
+          "tank_size": "Select a preset tank size. Choose 'Custom' to enter the tank height manually.",
+          "propane_mix": "Percentage of propane in your LPG; the rest is butane. Leave empty to use the regional default for the selected tank: 60% for South Africa and New Zealand, 80% for Israel, 100% for everything else."
         },
         "title": "Tank configuration"
       },
@@ -200,8 +206,10 @@
           "14kg_za_v": "14 kg (South Africa, Vertical)",
           "19kg_za_v": "19 kg (South Africa, Vertical)",
           "48kg_za_v": "48 kg (South Africa, Vertical)",
+          "3_7kg_nz_v": "3.7 kg (New Zealand, Vertical)",
           "4_5kg_nz_v": "4.5 kg (New Zealand, Vertical)",
           "6kg_nz_v": "6 kg (New Zealand, Vertical)",
+          "8_5kg_nz_v": "8.5 kg (New Zealand, Vertical)",
           "9kg_nz_v": "9 kg (New Zealand, Vertical)",
           "11kg_nz_v": "11 kg (New Zealand, Vertical)",
           "14kg_nz_v": "14 kg (New Zealand, Vertical)",
@@ -368,10 +376,12 @@
       },
       "tank_config": {
         "data": {
-          "tank_size": "[%key:component::mopeka::config::step::tank_config::data::tank_size%]"
+          "tank_size": "[%key:component::mopeka::config::step::tank_config::data::tank_size%]",
+          "propane_mix": "[%key:component::mopeka::config::step::tank_config::data::propane_mix%]"
         },
         "data_description": {
-          "tank_size": "[%key:component::mopeka::config::step::tank_config::data_description::tank_size%]"
+          "tank_size": "[%key:component::mopeka::config::step::tank_config::data_description::tank_size%]",
+          "propane_mix": "[%key:component::mopeka::config::step::tank_config::data_description::propane_mix%]"
         },
         "title": "[%key:component::mopeka::config::step::tank_config::title%]"
       },
@@ -443,8 +453,10 @@
         "14kg_za_v": "14 kg (South Africa, Vertical)",
         "19kg_za_v": "19 kg (South Africa, Vertical)",
         "48kg_za_v": "48 kg (South Africa, Vertical)",
+        "3_7kg_nz_v": "3.7 kg (New Zealand, Vertical)",
         "4_5kg_nz_v": "4.5 kg (New Zealand, Vertical)",
         "6kg_nz_v": "6 kg (New Zealand, Vertical)",
+        "8_5kg_nz_v": "8.5 kg (New Zealand, Vertical)",
         "9kg_nz_v": "9 kg (New Zealand, Vertical)",
         "11kg_nz_v": "11 kg (New Zealand, Vertical)",
         "14kg_nz_v": "14 kg (New Zealand, Vertical)",
