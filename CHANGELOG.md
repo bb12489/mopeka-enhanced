@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2026.12.21.1] - 2026-12-21
 
 ### 🚨 Action Required
 
@@ -12,6 +12,18 @@ All notable changes to this project will be documented in this file.
 
 - Added a **Propane mix** setting for bottom-mount propane tanks that corrects the level for propane/butane blends, using the Mopeka app's formula. Leave it empty for the regional default: 60% for South Africa and New Zealand, 80% for Israel, 100% elsewhere.
 - Added New Zealand 3.7 kg and 8.5 kg presets from Tank Check 2.9.29.
+
+### 🛠️Changed
+
+- Bumped integration version to `2026.12.21.1`.
+
+### ✅ Tests
+
+- Added unit and options-flow tests for the propane mix setting.
+
+### ⚙️ CI
+
+- Updated the test harness to Home Assistant 2026.12.2, plus `ruff`, `mypy`, hassfest, and the GitHub Actions versions.
 
 ### 📚 Docs
 
