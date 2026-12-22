@@ -26,6 +26,7 @@ from .const import (
     CAPACITY_UNIT_LITERS,
     CONF_CUSTOM_TANK_HEIGHT,
     CONF_MEDIUM_TYPE,
+    CONF_PROPANE_MIX,
     CONF_TANK_CAPACITY,
     CONF_TANK_CAPACITY_UNIT,
     CONF_TANK_SIZE,
@@ -111,6 +112,16 @@ _TOP_MOUNT_SENSOR_HEIGHT_SELECTOR = selector.NumberSelector(
     )
 )
 
+_PROPANE_MIX_SELECTOR = selector.NumberSelector(
+    selector.NumberSelectorConfig(
+        min=0,
+        max=100,
+        step=1,
+        unit_of_measurement="%",
+        mode=selector.NumberSelectorMode.BOX,
+    )
+)
+
 _CUSTOM_CAPACITY_SELECTOR = selector.NumberSelector(
     selector.NumberSelectorConfig(
         min=0,
@@ -135,6 +146,12 @@ def _coerce_float(value: Any, default: float) -> float:
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def _parse_propane_mix(user_input: dict[str, Any]) -> int | None:
+    """Return the entered propane percentage, or None to use the regional default."""
+    value = user_input.get(CONF_PROPANE_MIX)
+    return None if value is None else int(value)
 
 
 def _parse_custom_height_values(
@@ -229,8 +246,13 @@ def _async_generate_medium_type_schema(
 
 def _async_generate_tank_schema(
     tank_size: str | None = None,
+    propane_mix: int | None = None,
 ) -> probatio.Schema:
-    """Return a schema containing only the tank preset selector."""
+    """Return a schema containing the tank preset selector and propane mix.
+
+    The mix is a suggested value rather than a default so it can be cleared,
+    which selects the regional default for whichever preset is chosen.
+    """
     return probatio.Schema(
         {
             probatio.Required(
@@ -242,6 +264,9 @@ def _async_generate_tank_schema(
                     translation_key="tank_size",
                 )
             ),
+            probatio.Optional(
+                CONF_PROPANE_MIX, description={"suggested_value": propane_mix}
+            ): _PROPANE_MIX_SELECTOR,
         }
     )
 
@@ -374,6 +399,8 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._discovered_devices: dict[str, str] = {}
         self._discovered_service_infos: dict[str, BluetoothServiceInfoBleak] = {}
         self._medium_type: str = DEFAULT_MEDIUM_TYPE
+        # Only set by the propane tank step; None means the regional default.
+        self._propane_mix: int | None = None
         self._is_top_mount: bool = False
         self._auto_top_mount: bool = False
         self._custom_capacity_unit: str = DEFAULT_TANK_CAPACITY_UNIT
@@ -464,6 +491,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
         """Create the config entry with the collected parameters."""
         data = {
             CONF_MEDIUM_TYPE: self._medium_type,
+            CONF_PROPANE_MIX: self._propane_mix,
             CONF_TANK_SIZE: normalize_tank_size(tank_size),
             CONF_CUSTOM_TANK_HEIGHT: custom_height,
             CONF_TANK_CAPACITY: tank_capacity,
@@ -490,6 +518,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Select a propane tank preset."""
         if user_input is not None:
+            self._propane_mix = _parse_propane_mix(user_input)
             tank_size = user_input.get(CONF_TANK_SIZE, TankSize.CUSTOM)
             if tank_size == TankSize.CUSTOM:
                 return await self.async_step_custom_height()
@@ -686,6 +715,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
         """Handle reconfiguration — select tank preset."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
+            self._propane_mix = _parse_propane_mix(user_input)
             tank_size = user_input.get(CONF_TANK_SIZE, TankSize.CUSTOM)
             if tank_size == TankSize.CUSTOM:
                 return await self.async_step_reconfigure_custom_height()
@@ -693,6 +723,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
                 entry,
                 data_updates={
                     CONF_MEDIUM_TYPE: self._medium_type,
+                    CONF_PROPANE_MIX: self._propane_mix,
                     CONF_TANK_SIZE: tank_size,
                     CONF_CUSTOM_TANK_HEIGHT: 0,
                     CONF_TANK_CAPACITY: 0.0,
@@ -710,6 +741,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure_tank_config",
             data_schema=_async_generate_tank_schema(
                 tank_size=existing_tank_size,
+                propane_mix=entry.data.get(CONF_PROPANE_MIX),
             ),
         )
 
@@ -730,6 +762,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
                 entry,
                 data_updates={
                     CONF_MEDIUM_TYPE: self._medium_type,
+                    CONF_PROPANE_MIX: self._propane_mix,
                     CONF_TANK_SIZE: tank_size,
                     CONF_CUSTOM_TANK_HEIGHT: 0,
                     CONF_TANK_CAPACITY: 0.0,
@@ -772,6 +805,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
                 entry,
                 data_updates={
                     CONF_MEDIUM_TYPE: self._medium_type,
+                    CONF_PROPANE_MIX: self._propane_mix,
                     CONF_TANK_SIZE: self._pending_tank_size,
                     CONF_CUSTOM_TANK_HEIGHT: 0,
                     CONF_TANK_CAPACITY: 0.0,
@@ -863,6 +897,7 @@ class MopekaConfigFlow(ConfigFlow, domain=DOMAIN):
                 entry,
                 data_updates={
                     CONF_MEDIUM_TYPE: self._medium_type,
+                    CONF_PROPANE_MIX: self._propane_mix,
                     CONF_TANK_SIZE: TankSize.CUSTOM,
                     CONF_CUSTOM_TANK_HEIGHT: height,
                     CONF_TANK_CAPACITY: capacity,
@@ -951,6 +986,8 @@ class MopekaOptionsFlow(config_entries.OptionsFlow):
     def __init__(self) -> None:
         """Initialize options flow."""
         self._medium_type: str | None = None
+        # Only set by the propane tank step; None means the regional default.
+        self._propane_mix: int | None = None
         self._is_top_mount: bool = False
         self._auto_top_mount: bool = False
         self._custom_capacity_unit: str = DEFAULT_TANK_CAPACITY_UNIT
@@ -997,12 +1034,14 @@ class MopekaOptionsFlow(config_entries.OptionsFlow):
                 "Options flow step reached without a selected medium type"
             )
         if user_input is not None:
+            self._propane_mix = _parse_propane_mix(user_input)
             tank_size = user_input.get(CONF_TANK_SIZE, TankSize.CUSTOM)
             if tank_size == TankSize.CUSTOM:
                 return await self.async_step_custom_height()
             new_data = {
                 **self.config_entry.data,
                 CONF_MEDIUM_TYPE: self._medium_type,
+                CONF_PROPANE_MIX: self._propane_mix,
                 CONF_TANK_SIZE: tank_size,
                 CONF_CUSTOM_TANK_HEIGHT: 0,
                 CONF_TANK_CAPACITY: 0.0,
@@ -1023,6 +1062,7 @@ class MopekaOptionsFlow(config_entries.OptionsFlow):
             step_id="tank_config",
             data_schema=_async_generate_tank_schema(
                 tank_size=existing_tank_size,
+                propane_mix=self.config_entry.data.get(CONF_PROPANE_MIX),
             ),
         )
 
@@ -1046,6 +1086,7 @@ class MopekaOptionsFlow(config_entries.OptionsFlow):
             new_data = {
                 **self.config_entry.data,
                 CONF_MEDIUM_TYPE: self._medium_type,
+                CONF_PROPANE_MIX: self._propane_mix,
                 CONF_TANK_SIZE: tank_size,
                 CONF_CUSTOM_TANK_HEIGHT: 0,
                 CONF_TANK_CAPACITY: 0.0,
@@ -1090,6 +1131,7 @@ class MopekaOptionsFlow(config_entries.OptionsFlow):
             new_data = {
                 **self.config_entry.data,
                 CONF_MEDIUM_TYPE: self._medium_type,
+                CONF_PROPANE_MIX: self._propane_mix,
                 CONF_TANK_SIZE: self._pending_tank_size,
                 CONF_CUSTOM_TANK_HEIGHT: 0,
                 CONF_TANK_CAPACITY: 0.0,
@@ -1187,6 +1229,7 @@ class MopekaOptionsFlow(config_entries.OptionsFlow):
             new_data = {
                 **self.config_entry.data,
                 CONF_MEDIUM_TYPE: self._medium_type,
+                CONF_PROPANE_MIX: self._propane_mix,
                 CONF_TANK_SIZE: TankSize.CUSTOM,
                 CONF_CUSTOM_TANK_HEIGHT: height,
                 CONF_TANK_CAPACITY: capacity,

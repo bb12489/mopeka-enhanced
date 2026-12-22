@@ -70,19 +70,23 @@
             },
             "reconfigure_tank_config": {
                 "data": {
-                    "tank_size": "Tankgröße"
+                    "tank_size": "Tankgröße",
+                    "propane_mix": "Propananteil"
                 },
                 "data_description": {
-                    "tank_size": "Wählen Sie eine voreingestellte Tankgröße aus. Wählen Sie „Benutzerdefiniert“, um die Tankhöhe manuell einzugeben."
+                    "tank_size": "Wählen Sie eine voreingestellte Tankgröße aus. Wählen Sie „Benutzerdefiniert“, um die Tankhöhe manuell einzugeben.",
+                    "propane_mix": "Propananteil Ihres Flüssiggases in Prozent; der Rest ist Butan. Leer lassen, um den regionalen Standard des gewählten Tanks zu verwenden: 60 % für Südafrika und Neuseeland, 80 % für Israel, 100 % für alle anderen."
                 },
                 "title": "Tankkonfiguration"
             },
             "tank_config": {
                 "data": {
-                    "tank_size": "Tankgröße"
+                    "tank_size": "Tankgröße",
+                    "propane_mix": "Propananteil"
                 },
                 "data_description": {
-                    "tank_size": "Wählen Sie eine voreingestellte Tankgröße aus. Wählen Sie „Benutzerdefiniert“, um die Tankhöhe manuell einzugeben."
+                    "tank_size": "Wählen Sie eine voreingestellte Tankgröße aus. Wählen Sie „Benutzerdefiniert“, um die Tankhöhe manuell einzugeben.",
+                    "propane_mix": "Propananteil Ihres Flüssiggases in Prozent; der Rest ist Butan. Leer lassen, um den regionalen Standard des gewählten Tanks zu verwenden: 60 % für Südafrika und Neuseeland, 80 % für Israel, 100 % für alle anderen."
                 },
                 "title": "Tankkonfiguration"
             },
@@ -200,10 +204,12 @@
             },
             "tank_config": {
                 "data": {
-                    "tank_size": "Tankgröße"
+                    "tank_size": "Tankgröße",
+                    "propane_mix": "Propananteil"
                 },
                 "data_description": {
-                    "tank_size": "Wählen Sie eine voreingestellte Tankgröße aus. Wählen Sie „Benutzerdefiniert“, um die Tankhöhe manuell einzugeben."
+                    "tank_size": "Wählen Sie eine voreingestellte Tankgröße aus. Wählen Sie „Benutzerdefiniert“, um die Tankhöhe manuell einzugeben.",
+                    "propane_mix": "Propananteil Ihres Flüssiggases in Prozent; der Rest ist Butan. Leer lassen, um den regionalen Standard des gewählten Tanks zu verwenden: 60 % für Südafrika und Neuseeland, 80 % für Israel, 100 % für alle anderen."
                 },
                 "title": "Tankkonfiguration"
             }

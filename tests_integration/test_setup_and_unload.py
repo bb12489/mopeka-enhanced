@@ -11,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.mopeka.const import (
     CONF_CUSTOM_TANK_HEIGHT,
     CONF_MEDIUM_TYPE,
+    CONF_PROPANE_MIX,
     CONF_TANK_CAPACITY,
     CONF_TANK_CAPACITY_UNIT,
     CONF_TANK_SIZE,
@@ -151,3 +152,31 @@ async def test_reconfigure_flow_reloads_once(
 
     assert entry.state is ConfigEntryState.LOADED
     assert entry.data[CONF_TANK_SIZE] == "30lb_v"
+
+
+async def test_options_flow_propane_mix_can_be_set_and_cleared(
+    hass: HomeAssistant, mock_bluetooth: None
+) -> None:
+    """The real schema suggests the stored mix and accepts it being emptied."""
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    for submitted, suggested, stored in (
+        ({CONF_PROPANE_MIX: 70}, None, 70),
+        ({}, 70, None),
+    ):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={CONF_MEDIUM_TYPE: DEFAULT_MEDIUM_TYPE, CONF_TOP_MOUNT: False},
+        )
+        marker = next(k for k in result["data_schema"].schema if k == CONF_PROPANE_MIX)
+        assert marker.description == {"suggested_value": suggested}
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={CONF_TANK_SIZE: "8_5kg_nz_v", **submitted}
+        )
+        await hass.async_block_till_done()
+        assert entry.data[CONF_PROPANE_MIX] == stored
+        assert entry.state is ConfigEntryState.LOADED

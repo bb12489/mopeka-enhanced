@@ -43,6 +43,7 @@ from .const import (
     CAPACITY_UNIT_LITERS,
     CONF_CUSTOM_TANK_HEIGHT,
     CONF_MEDIUM_TYPE,
+    CONF_PROPANE_MIX,
     CONF_TANK_CAPACITY,
     CONF_TANK_CAPACITY_UNIT,
     CONF_TANK_SIZE,
@@ -50,6 +51,7 @@ from .const import (
     CONF_TOP_MOUNT_SENSOR_HEIGHT,
     DEFAULT_CUSTOM_TANK_HEIGHT,
     DEFAULT_MEDIUM_TYPE,
+    DEFAULT_PROPANE_MIX,
     DEFAULT_TANK_CAPACITY,
     DEFAULT_TANK_CAPACITY_UNIT,
     DEFAULT_TOP_MOUNT_SENSOR_HEIGHT,
@@ -60,6 +62,7 @@ from .const import (
     TANK_SIZE_RATED_KG,
     TANK_SIZE_RATED_LITERS,
     TankSize,
+    default_propane_mix,
     normalize_tank_size,
 )
 from .device import device_key_to_bluetooth_entity_key
@@ -171,6 +174,49 @@ _PROPANE_PRESET_KEY = "propane_preset"
 # 100 % = 3 stars.  Values ≤ 33 % (0–1 stars) indicate a low-confidence read
 # that is typically caused by acoustic reflections when the tank is empty.
 _QUALITY_EMPTY_LATCH_THRESHOLD: Final[int] = 33
+
+
+# Temperature assumed for the blend correction if an update carries none.
+_REFERENCE_TEMPERATURE_C: Final = 20.0
+
+
+def _lpg_speed_of_sound(temp_c: float, propane_fraction: float) -> float:
+    """Return the speed of sound (m/s) in a liquid propane/butane blend.
+
+    Same polynomial as the Mopeka app.  At propane_fraction=1 it equals the
+    propane coefficients mopeka_iot_ble applies.
+    """
+    return (
+        1040.71
+        - 4.87 * temp_c
+        - 137.5 * propane_fraction
+        - 0.0107 * temp_c**2
+        - 1.63 * temp_c * propane_fraction
+    )
+
+
+def _propane_mix_level_scale(temp_c: float, propane_mix: float) -> float:
+    """Return the factor converting a pure-propane level to the blend's level."""
+    return _lpg_speed_of_sound(temp_c, propane_mix / 100.0) / _lpg_speed_of_sound(
+        temp_c, 1.0
+    )
+
+
+def _get_propane_mix(entry_data: Mapping[str, Any]) -> float:
+    """Return the propane percentage used to correct this entry's level.
+
+    100 (no correction) for non-propane media and top-mount sensors, whose
+    echo travels through air.  Otherwise the configured mix, falling back to
+    the regional default for the preset.
+    """
+    if entry_data.get(
+        CONF_MEDIUM_TYPE, DEFAULT_MEDIUM_TYPE
+    ) != DEFAULT_MEDIUM_TYPE or entry_data.get(CONF_TOP_MOUNT, False):
+        return DEFAULT_PROPANE_MIX
+    propane_mix = entry_data.get(CONF_PROPANE_MIX)
+    if propane_mix is None:
+        return default_propane_mix(entry_data.get(CONF_TANK_SIZE))
+    return float(propane_mix)
 
 
 def _circular_segment_fraction(h: float, diameter: float) -> float:
@@ -337,6 +383,7 @@ def make_sensor_update_to_bluetooth_data_update(
     medium_type: str | None,
     propane_preset: str | None,
     tank_capacity: tuple[float, str] | None = None,
+    propane_mix: float = DEFAULT_PROPANE_MIX,
 ) -> Callable[[SensorUpdate], PassiveBluetoothDataUpdate]:
     """Return a sensor update converter that optionally synthesizes a tank fill %."""
     # Latch state: True when the last known quality was ≤ _QUALITY_EMPTY_LATCH_THRESHOLD.
@@ -362,6 +409,22 @@ def make_sensor_update_to_bluetooth_data_update(
             device_key_to_bluetooth_entity_key(device_key): sensor_values.native_value  # type: ignore[misc]
             for device_key, sensor_values in sensor_update.entity_values.items()
         }
+        # mopeka_iot_ble converts echo time to mm assuming pure propane.  Sound
+        # travels faster in a butane blend, so rescale the level before use.
+        if propane_mix != DEFAULT_PROPANE_MIX:
+            temp_c = next(
+                (
+                    value.native_value
+                    for key, value in sensor_update.entity_values.items()
+                    if key.key == "temperature"
+                    and isinstance(value.native_value, (int, float))
+                ),
+                _REFERENCE_TEMPERATURE_C,
+            )
+            level_scale = _propane_mix_level_scale(temp_c, propane_mix)
+            for entity_key, value in entity_data.items():
+                if entity_key.key == "tank_level" and isinstance(value, (int, float)):
+                    entity_data[entity_key] = round(value * level_scale)
         # mopeka_iot_ble always supplies a non-None SensorValue.name (either an
         # explicit string or an auto-generated Title Case fallback derived from
         # the key), which would otherwise hard-set Entity._attr_name and take
@@ -400,7 +463,7 @@ def make_sensor_update_to_bluetooth_data_update(
         #   volume-based fill percentage.
         if tank_range is not None:
             empty_mm, full_mm, is_horizontal, sensor_mount_height = tank_range
-            for device_key, sensor_values in sensor_update.entity_values.items():
+            for device_key in sensor_update.entity_values:
                 if device_key.key == "tank_level":
                     tank_level_entity_key = device_key_to_bluetooth_entity_key(
                         device_key
@@ -412,7 +475,7 @@ def make_sensor_update_to_bluetooth_data_update(
                         _TANK_LEVEL_PERCENT_KEY
                     ]
                     entity_names[pct_entity_key] = None
-                    raw_level = sensor_values.native_value
+                    raw_level = entity_data[tank_level_entity_key]
                     fill_pct: float | None = None
                     if isinstance(raw_level, (int, float)):
                         level_for_calc = float(raw_level)
@@ -537,7 +600,12 @@ async def async_setup_entry(
     tank_capacity = _get_tank_capacity(entry.data)
     processor = PassiveBluetoothDataProcessor(
         make_sensor_update_to_bluetooth_data_update(
-            tank_range, top_mount, medium_type, propane_preset, tank_capacity
+            tank_range,
+            top_mount,
+            medium_type,
+            propane_preset,
+            tank_capacity,
+            _get_propane_mix(entry.data),
         )
     )
     entry.async_on_unload(

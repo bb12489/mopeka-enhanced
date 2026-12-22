@@ -154,7 +154,7 @@ def _vol_required(key, default=None):
     return ("required", key, default)
 
 
-def _vol_optional(key, default=None):
+def _vol_optional(key, default=None, description=None):
     return ("optional", key, default)
 
 
